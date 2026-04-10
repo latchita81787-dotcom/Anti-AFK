@@ -1,0 +1,68 @@
+loadstring(game:HttpGet('https://raw.githubusercontent.com/GhostPlayer352/UI-Library/refs/heads/main/Ghost%20Gui'))()
+
+game.CoreGui.GhostGui.MainFrame.Title.Text = "Anti-AFK|Gui"
+
+local Status = AddContent("TextLabel")
+Status.Text = "System: Standby"
+
+local function SendNotify(msg, color)
+    game:GetService("StarterGui"):SetCore("ChatMakeSystemMessage", {
+        Text = "[SD Gui] " .. msg;
+        Color = color;
+        Font = Enum.Font.SourceSansBold;
+        FontSize = Enum.FontSize.Size18;
+    })
+end
+
+ANTI-AFK
+AddContent("Switch", "Anti AFK", [[
+    _G.AntiAFK = true
+    -- Pop up in Chat
+    SendNotify("Anti-AFK: ENABLED ✅", Color3.fromRGB(0, 255, 127))
+    
+    local VU = game:GetService("VirtualUser")
+    local LP = game.Players.LocalPlayer
+    
+    -- Layer 1: Idle Signal Bypass
+    _G.AFK_Conn = LP.Idled:Connect(function()
+        if _G.AntiAFK then
+            VU:CaptureController()
+            VU:ClickButton2(Vector2.new())
+        end
+    end)
+    
+    -- Layer 2: Physics Nudge (Invisible wiggle)
+    task.spawn(function()
+        while _G.AntiAFK do
+            local char = LP.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                hrp.CFrame = hrp.CFrame * CFrame.new(0, 0.001, 0)
+                task.wait(0.1)
+                hrp.CFrame = hrp.CFrame * CFrame.new(0, -0.001, 0)
+            end
+            task.wait(60) -- Nudge every minute
+        end
+    end)
+]], [[
+    _G.AntiAFK = false
+    -- Pop up in Chat
+    SendNotify("Anti-AFK: DISABLED ❌", Color3.fromRGB(255, 70, 70))
+    
+    if _G.AFK_Conn then
+        _G.AFK_Conn:Disconnect()
+    end
+]])
+
+-- // 6. UPDATE HUB STATUS AUTOMATICALLY
+task.spawn(function()
+    while task.wait(0.5) do
+        if _G.AntiAFK then
+            Status.Text = "STATUS: ACTIVE ✅"
+            Status.TextColor3 = Color3.fromRGB(0, 255, 0)
+        else
+            Status.Text = "STATUS: IDLE ❌"
+            Status.TextColor3 = Color3.fromRGB(255, 0, 0)
+        end
+    end
+end)
